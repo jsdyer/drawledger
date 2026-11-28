@@ -1,16 +1,52 @@
 {
-  "id": "coolcode-tool-template",
-  "title": "CoolCode Tool Starter",
-  "description": "A browser-only example that trims lines and removes exact duplicates.",
-  "category": "security",
-  "tags": ["text", "lines", "duplicates"],
-  "icon": "scan-search",
-  "url": "/coolcode-tool-template/",
-  "source": "https://github.com/jsdyer/coolcode-tool-template",
+  "id": "drawledger",
+  "title": "Draw Ledger",
+  "description": "Look up Canadian Express Entry invitations, compare CRS cut-offs within a round type, and read the original IRCC instructions.",
+  "category": "explorers",
+  "tags": [
+    "Canada",
+    "immigration",
+    "Express Entry",
+    "CRS",
+    "IRCC"
+  ],
+  "icon": "calendar-days",
+  "url": "/drawledger/",
+  "source": "https://github.com/jsdyer/drawledger",
   "hosting": "project",
   "access": "browser",
   "data_info": {
-    "mode": "local",
-    "detail": "The browser reads the text you paste and compares its lines."
+    "mode": "snapshot",
+    "detail": "IRCC publishes invitations, CRS cut-offs and tie-break dates for Express Entry rounds.",
+    "cadence": "Daily",
+    "probes": [
+      {
+        "label": "Data retrieved",
+        "url": "https://coolcode.ca/drawledger/data/edition.json",
+        "path": [
+          "retrieved"
+        ],
+        "count_at": {
+          "path": [
+            "count"
+          ],
+          "unit": "rounds"
+        }
+      },
+      {
+        "label": "Coverage",
+        "url": "https://coolcode.ca/drawledger/data/edition.json",
+        "path": [
+          "start"
+        ],
+        "end_path": [
+          "end"
+        ]
+      }
+    ]
+  },
+  "result_directory": {
+    "path": "rounds/",
+    "title": "Express Entry rounds and category histories"
   }
 }

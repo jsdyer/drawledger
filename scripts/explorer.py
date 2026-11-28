@@ -1,0 +1,115 @@
+"""Render dated IRCC decisions and histories for each exact source category."""
+from collections import defaultdict
+from datetime import date
+from html import escape as e
+import json
+import re
+from urllib.parse import urlencode
+
+OVERVIEW = "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/rounds-invitations.html"
+TERMS = "https://www.canada.ca/en/transparency/terms.html"
+
+
+def slug(group):
+    return re.sub(r"[^a-z0-9]+", "-", group.lower()).strip("-")
+
+
+def stat(value, label):
+    return f'<div class="stat"><strong>{e(str(value))}</strong><span>{label}</span></div>'
+
+
+def comparison(row, older, prefix):
+    if not older:
+        return "This is the first round with this exact IRCC label in the published history."
+    delta = row["score"] - older["score"]
+    days = (date.fromisoformat(row["date"]) - date.fromisoformat(older["date"])).days
+    movement = f'{abs(delta)} {"point" if abs(delta) == 1 else "points"} {"higher" if delta > 0 else "lower"}' if delta else "unchanged"
+    return (f'The CRS cut-off was {movement} compared with <a href="{prefix}{older["number"]}/">'
+            f'round {older["number"]}</a>, held {days} days earlier under the same IRCC label.')
+
+
+def round_card(row, older, prefix):
+    tie = ('IRCC used the profile submission time to break ties at the lowest invited score. '
+           f'Its published tie-break was <strong>{e(row["tie"])}</strong>.' if row["tie"] else
+           'The IRCC history provides no tie-break time for this round.')
+    return (f'<div class="stats">{stat(row["score"], "CRS cut-off")}{stat(format(row["invitations"], ","), "invitations issued")}</div>'
+            f'<p>{comparison(row, older, prefix)}</p><p>{tie}</p>'
+            f'<p><a href="{e(row["source"])}">Read IRCC’s instructions for round {row["number"]}</a></p>')
+
+
+def table(rows, prefix):
+    body = []
+    for r in rows:
+        body.append(f'<tr data-group="{slug(r["group"])}" data-year="{r["date"][:4]}" data-round="{r["number"]}">'
+                    f'<td><a href="{prefix}{r["number"]}/">#{r["number"]}</a></td><td>{r["date"]}</td>'
+                    f'<td>{e(r["group"])}</td><td>{r["score"]}</td><td>{r["invitations"]:,}</td></tr>')
+    return ('<div class="tabwrap"><table><thead><tr><th>Round</th><th>Date</th><th>Round type</th>'
+            '<th>CRS cut-off</th><th>Invited</th></tr></thead><tbody>' + "".join(body) + '</tbody></table></div>')
+
+
+def group_list(groups, prefix):
+    items = []
+    for group, rows in sorted(groups.items()):
+        items.append(f'<li><a href="{prefix}type-{slug(group)}/">{e(group)}</a> · {len(rows)} rounds</li>')
+    return '<ul class="listing">' + ''.join(items) + '</ul>'
+
+
+def pages(directory):
+    rows = json.loads((directory / "rounds.json").read_text())
+    edition = json.loads((directory / "edition.json").read_text())
+    if edition["count"] != len(rows) or edition["end"] != rows[0]["date"] or edition["start"] != rows[-1]["date"]:
+        raise ValueError("Edition disagrees with round archive")
+    groups = defaultdict(list)
+    for row in rows:
+        groups[row["group"]].append(row)
+    if len({slug(g) for g in groups}) != len(groups):
+        raise ValueError("Category URL collision")
+    next_older = {r["number"]: past for records in groups.values() for r, past in zip(records, records[1:] + [None])}
+    context = (f'<section><h2>What the numbers mean</h2><p>CRS is the Comprehensive Ranking System. The cut-off is '
+               'the score of the lowest-ranked person invited in that specific round. Invitations are invitations '
+               'to apply for permanent residence. Each round can have different eligibility criteria.</p>'
+               '<p>Category versions follow IRCC’s labels. Compare rounds with the same label, and read the instructions '
+               'for eligibility at the time. Historical cut-offs cannot predict the next invitation.</p>'
+               f'<p>Source checked {edition["retrieved"]}. <a href="{OVERVIEW}">How IRCC conducts rounds</a> · '
+               f'<a href="{TERMS}">Government of Canada terms</a> · '
+               '<a href="/processinghistory/">Explore IRCC processing time history</a>.</p>'
+               '<p class="note">Selections stay in your browser. The source and sharing links are optional.</p></section>')
+    new = rows[0]
+    new_group = e(new["group"])
+    hero = (f'<section class="hero"><h2>Latest round · {new["date"]}</h2><p><strong>{new_group}</strong> · '
+            f'<a href="./rounds/{new["number"]}/">Round {new["number"]}</a></p>'
+            + round_card(new, next_older[new["number"]], "./rounds/") + '</section>')
+    options = ''.join(f'<option value="{slug(g)}">{e(g)}</option>' for g in sorted(groups))
+    years = ''.join(f'<option>{v}</option>' for v in sorted({r["date"][:4] for r in rows}, reverse=True))
+    filters = (f'<section id="history"><h2>Find a past draw</h2><div class="controls" id="filters" hidden>'
+               f'<label>Round type<select id="group"><option value="">All round types</option>{options}</select></label>'
+               f'<label>Year<select id="year"><option value="">All years</option>{years}</select></label>'
+               '<label>Round number<input id="number" type="search" placeholder="e.g. 91a" maxlength="12"></label>'
+               '<button id="clear" type="button">Clear filters</button></div>'
+               f'<p id="summary" aria-live="polite">{len(rows)} published rounds, newest first.</p>'
+               + table(rows, "./rounds/") + '<button type="button" id="more" hidden>Show more rounds</button>'
+               '<p><a href="./rounds/">Browse every round and category history</a></p></section>')
+    yield "", "Express Entry draw history", "Express Entry draw history and CRS cut-offs", (
+        "Check the latest Express Entry invitation and compare earlier cut-offs for your program or category."), hero + filters + context
+    yield "rounds/", "Express Entry rounds and categories", "Canadian Express Entry rounds by category and date", (
+        f'Browse {len(rows)} IRCC decisions from {edition["start"]} to {edition["end"]}. Each record links to its ministerial instructions.'), (
+        '<section><h2>Browse by round type</h2>' + group_list(groups, "./") + '</section><section><h2>All rounds</h2>'
+        + table(rows, "./") + '</section>')
+    for group, records in sorted(groups.items()):
+        title = f"{group} Express Entry draw history"
+        latest = records[0]
+        open_query = "?" + urlencode({"group": slug(group)}) + "#history"
+        body = (f'<section class="hero"><h2>Latest in this round type · {latest["date"]}</h2>'
+                + round_card(latest, next_older[latest["number"]], "../") + '</section><section><h2>All rounds with this label</h2>'
+                + table(records, "../") + f'<p><a href="../../{open_query}">Filter this history in Draw Ledger</a> · '
+                '<a href="../">All round types</a></p></section>' + context)
+        yield "rounds/type-" + slug(group) + "/", title, title, (
+            f'{len(records)} IRCC rounds carry this exact label. The most recent cut-off was {latest["score"]} on {latest["date"]}.'), body
+    for row in rows:
+        n = row["number"]
+        title = f'Express Entry draw {n} · {row["date"]}'
+        body = (f'<section class="hero"><h2>{e(row["group"])}</h2>' + round_card(row, next_older[n], "../") + '</section>'
+                f'<section><h2>Explore the history</h2><p><a href="../type-{slug(row["group"])}/">See all {e(row["group"])} rounds</a></p>'
+                f'<p><a href="../../?round={n}#history">Open this selection in Draw Ledger</a> · <a href="../">All IRCC rounds</a></p></section>' + context)
+        yield f"rounds/{n}/", title, title + " CRS cut-off", (
+            f'IRCC issued {row["invitations"]:,} invitations for {row["group"]}. The lowest invited CRS score was {row["score"]}.'), body
