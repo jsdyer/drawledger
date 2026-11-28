@@ -4,8 +4,8 @@ from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
+import subprocess
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
 
 DATA = Path(__file__).resolve().parents[1] / "web/data"
 FEED = "https://www.canada.ca/content/dam/ircc/documents/json/ee_rounds_123_en.json"
@@ -51,8 +51,14 @@ def save(name, payload):
 
 
 def main():
-    with urlopen(Request(FEED, headers={"User-Agent": "CoolCode DrawLedger/1.0"}), timeout=50) as response:
-        raw = json.load(response)
+    # The public CDN can intermittently stall before sending headers to hosted runners.
+    response = subprocess.run([
+        "curl", "--fail", "--silent", "--show-error", "--location", "--compressed",
+        "--connect-timeout", "15", "--max-time", "50", "--retry", "3", "--retry-delay", "3",
+        "--user-agent", "CoolCode-DrawLedger/1.0 (+https://coolcode.ca/drawledger/)",
+        "--header", "Accept: application/json", FEED,
+    ], check=True, stdout=subprocess.PIPE)
+    raw = json.loads(response.stdout)
     old = DATA / "rounds.json"
     previous = [r["number"] for r in json.loads(old.read_text())] if old.exists() else []
     rounds = parse(raw["rounds"], previous)
