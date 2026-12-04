@@ -3,7 +3,7 @@
 [Explore the published Express Entry rounds](https://coolcode.ca/drawledger/).
 
 <!-- coolcode:guide -->
-Compare cut-offs for rounds with the same IRCC program or category version, then open a draw to see its invitation count, published tie-break and ministerial instructions. Search a round number such as 91a to find decisions made on the same date.
+Start with the latest invitation explained in plain language, the largest draw or the first published round. Filter by an exact IRCC category to compare scores and invitation counts. The chart shows up to eight recent matches. Totals cover all matching rounds. Open any draw for its tie-break and ministerial instructions. Search a round number such as 91a to find decisions made on the same date.
 <!-- /coolcode:guide -->
 
 The app reads a saved copy of [IRCC’s English Express Entry round feed](https://www.canada.ca/content/dam/ircc/documents/json/ee_rounds_123_en.json). The score is the CRS of the lowest-ranked candidate invited in that round. Counts are invitations. Early decisions may omit the tie-break. Source categories and their versions remain separate. No eligibility, forecast or profile calculation is performed. Filter values stay in the browser and are linkable in the URL. Source content is attributed to Immigration, Refugees and Citizenship Canada under [Canada.ca terms](https://www.canada.ca/en/transparency/terms.html).

@@ -8,3 +8,10 @@ test('match literal round suffixes, category versions and years', () => {
     assert.equal(matchesRound(row,filters),false);
   }
 });
+
+import {summarize} from '../web/model.mjs';
+test('draw summaries keep categories distinct and use the full filtered set',()=>{
+  assert.equal(summarize([]),null);
+  assert.deepEqual(summarize([{score:'505',invited:'99',group:'a'},{score:'400',invited:'1100',group:'b'}]),
+    {low:400,high:505,largest:1100,invitations:1199,mixed:true});
+});

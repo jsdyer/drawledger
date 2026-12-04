@@ -4,3 +4,14 @@
 @media(max-width:620px){main{margin-block:1.3rem}.controls label{width:100%}table{font-size:.88rem}th,td{padding:.5rem .25rem}.wide-col{display:none}.stat{min-width:6rem}}
 
 .controls label{min-width:0;grid-template-columns:minmax(0,1fr)}.controls select{min-width:0;width:100%}
+
+.starters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr));gap:.75rem;margin:1rem 0}
+.starters a{padding:.9rem;background:var(--tint);border-radius:.4rem;font-weight:650}
+.starters small{display:block;margin-top:.45rem;color:var(--ink);font-weight:400}
+#patterns{margin:1.4rem 0 2rem}
+#bars a{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:1rem;padding:.7rem 0;border-bottom:1px solid var(--rule);font-size:.93rem;font-variant-numeric:tabular-nums;text-decoration:none}
+#bars a:hover{background:var(--tint)}
+#bars span:first-child{text-decoration:underline}
+#bars i{display:block;height:.5rem;background:var(--accent);margin-top:.35rem}
+#bars span:last-child i{background:#ad5722}
+@media(max-width:620px){#bars a{grid-template-columns:1fr 1fr;gap:.6rem}#bars span:first-child{grid-column:1/-1}}

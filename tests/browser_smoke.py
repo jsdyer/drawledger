@@ -46,8 +46,12 @@ def main():
 
 def exercise(page, url):
     assert page.get_by_role("heading", name="Express Entry draw history").is_visible()
+    assert page.locator("#bars a").count() > 1
+    assert page.locator(".starters a").count() == 3
     page.get_by_label("Round number").fill("91a")
     assert page.locator("#history tbody tr:visible").count() == 1
+    assert page.locator("#bars a").count() == 1
+    assert "#91a" in page.inner_text("#bars")
     page.get_by_role("link", name="#91a", exact=True).click()
     assert page.url.endswith("/rounds/91a/")
     page.get_by_role("link", name="Open this selection in Draw Ledger").click()
