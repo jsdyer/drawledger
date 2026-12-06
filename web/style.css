@@ -15,3 +15,20 @@
 #bars i{display:block;height:.5rem;background:var(--accent);margin-top:.35rem}
 #bars span:last-child i{background:#ad5722}
 @media(max-width:620px){#bars a{grid-template-columns:1fr 1fr;gap:.6rem}#bars span:first-child{grid-column:1/-1}}
+
+
+/* Keep the tool symbol beside its name and leave room for the controls. */
+header nav a:last-child::before {
+  content: "";
+  display: inline-block;
+  width: 2.15rem;
+  height: 2.15rem;
+  margin-right: .55rem;
+  vertical-align: middle;
+  background: url("./favicon.svg") center / contain no-repeat;
+}
+:root { --ink:#253465; --accent:#274d87; --muted:#44546c; --rule:#cbd5e3; --tint:#e9f0fb; background:#f7f9fd; }
+header nav { gap:.45rem; flex-wrap:wrap; padding-block:.5rem; }
+main { margin-block:1.2rem; }
+h1 { font-size:clamp(2rem,4.25vw,3.2rem); max-width:34ch; }
+.intro { max-width:72ch; }
