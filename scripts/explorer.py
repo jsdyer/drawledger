@@ -65,10 +65,13 @@ def pages(directory):
     if len({slug(g) for g in groups}) != len(groups):
         raise ValueError("Category URL collision")
     next_older = {r["number"]: past for records in groups.values() for r, past in zip(records, records[1:] + [None])}
-    context = (f'<section><h2>What the numbers mean</h2><p>CRS is the Comprehensive Ranking System. The cut-off is '
+    context = (f'<section id="definitions"><h2>What the numbers mean</h2><p>CRS is the Comprehensive Ranking System. The cut-off is '
                'the score of the lowest-ranked person invited in that specific round. Invitations are invitations '
                'to apply for permanent residence. Each round can have different eligibility criteria.</p>'
-               '<p>Category versions follow IRCC’s labels. Compare rounds with the same label, and read the instructions '
+               '<p>Canada uses Express Entry to manage applications for permanent residence. '
+               'In each draw, it invites a group of candidates to apply. Canada ranks candidates using the CRS. '
+               'At the cut-off, the time someone submitted their profile can matter.</p>'
+               '<p>Category versions follow the labels of Immigration, Refugees and Citizenship Canada (IRCC). Compare rounds with the same label, and read the instructions '
                'for eligibility at the time. Historical cut-offs cannot predict the next invitation.</p>'
                f'<p>Source checked {edition["retrieved"]}. <a href="{OVERVIEW}">How IRCC conducts rounds</a> · '
                f'<a href="{TERMS}">Government of Canada terms</a> · '
@@ -78,31 +81,41 @@ def pages(directory):
     new_group = e(new["group"])
     biggest = max(rows, key=lambda r: r["invitations"])
     common = max(groups, key=lambda g: len(groups[g]))
-    hero = (f'<section class="hero"><h2>What happened in the latest published draw?</h2>'
-            f'<p>On <strong>{new["date"]}</strong>, Immigration, Refugees and Citizenship Canada (IRCC) '
-            f'invited <strong>{new["invitations"]:,} people</strong> to apply for permanent residence '
-            f'in the <strong>{new_group}</strong> round. The lowest invited score was <strong>{new["score"]} points</strong>.</p>'
-            '<p>Canada ranks candidates using the Comprehensive Ranking System (CRS). '
-            'Each draw has its own rules. At the cut-off, the time someone submitted their profile can matter.</p>'
+    hero = (f'<section class="latest" id="latest"><h2>Latest draw in the archive</h2>'
+            f'<div class="round-stamp">#{new["number"]} · {new["date"]}</div>'
+            f'<h3>{new_group}</h3>'
+            f'<div class="stats">{stat(format(new["invitations"], ","), "people invited")}{stat(new["score"], "CRS cut-off")}</div>'
             f'<p>{comparison(new, next_older[new["number"]], "./rounds/")}</p>'
-            f'<p><a href="./rounds/{new["number"]}/">Round {new["number"]}, tie-break and official instructions</a> · '
-            f'<a href="?group={slug(new["group"])}#history">Explore this round type</a></p></section>')
+            f'<div class="next-links"><a href="./rounds/{new["number"]}/">Tie-break and official instructions</a>'
+            f'<a href="?group={slug(new["group"])}#history">Explore this round type</a></div></section>')
     starters = (f'<nav class="starters" aria-label="Explore draw history">'
                 f'<a href="?group={slug(common)}#history">Compare the most frequent type<small>{e(common)}</small></a>'
                 f'<a href="./rounds/{biggest["number"]}/">Which draw invited the most people?<small>{biggest["invitations"]:,} invitations · {biggest["date"]}</small></a>'
                 f'<a href="./rounds/{rows[-1]["number"]}/">Go back to the first published draw<small>{rows[-1]["date"]}</small></a></nav>')
     options = ''.join(f'<option value="{slug(g)}">{e(g)}</option>' for g in sorted(groups))
     years = ''.join(f'<option>{v}</option>' for v in sorted({r["date"][:4] for r in rows}, reverse=True))
-    filters = (f'<section id="history"><h2>Explore past draws</h2>{starters}<p>Choose a round type to follow the same program or category over time. Open a round number for the rules in effect that day.</p><div class="controls" id="filters" hidden>'
+    annual = (f'<div id="annual" hidden><div class="chart-head"><h3>Invitations by year</h3>'
+              '<button type="button" id="all-years">All years</button></div>'
+              '<p id="chart-scope"></p><div class="axis"><span>Invitations</span><span id="chart-scale"></span></div><div id="year-bars" role="group" aria-label="Filter rounds by year"></div>'
+              '<p id="year-readout"></p><p class="coverage">Choose a bar to filter the rounds. '
+              f'Archive from {edition["start"]} to {edition["end"]}.</p></div>')
+    filters = ('<section id="history"><div class="section-head"><h2>Explore past draws</h2>'
+               '<nav><a href="#latest">Latest draw</a><a href="#draw-list">Table</a>'
+               '<a href="#definitions">Definitions</a></nav></div><div class="controls" id="filters" hidden>'
                f'<label>Round type<select id="group"><option value="">All round types</option>{options}</select></label>'
                f'<label>Year<select id="year"><option value="">All years</option>{years}</select></label>'
                '<label>Round number<input id="number" type="search" placeholder="e.g. 91a" maxlength="12"></label>'
                '<button id="clear" type="button">Clear filters</button></div>'
                f'<p id="summary" aria-live="polite">{len(rows)} published rounds, newest first.</p>'
-               + '<div id="patterns" hidden><h3 id="pattern-title"></h3><p id="pattern-note"></p><div id="bars"></div></div>' + table(rows, "./rounds/") + '<button type="button" id="more" hidden>Show more rounds</button>'
+               + '<div class="spread">' + annual + hero
+               + '<div id="patterns" hidden><h3 id="pattern-title"></h3><p id="pattern-note"></p><div id="bars"></div></div></div>'
+               + starters + '<h3 id="draw-list">Round details</h3>'
+               + '<p>Choose a round type to follow the same program or category over time. '
+               'Open a round number for the rules in effect that day.</p>'
+               + table(rows, "./rounds/") + '<button type="button" id="more" hidden>Show more rounds</button>'
                '<p><a href="./rounds/">Browse every round and category history</a></p></section>')
     yield "", "Express Entry draw history", "Express Entry draw history and CRS cut-offs", (
-        "Canada uses Express Entry to manage applications for permanent residence. In each draw, it invites a group of candidates to apply. Explore who the draw covered, how many invitations went out and how the scores changed."), hero + filters + context
+        "Explore Canadian invitations to apply for permanent residence. Compare round types, invitations and CRS cut-offs."), filters + context
     yield "rounds/", "Express Entry rounds and categories", "Canadian Express Entry rounds by category and date", (
         f'Browse {len(rows)} IRCC decisions from {edition["start"]} to {edition["end"]}. Each record links to its ministerial instructions.'), (
         '<section><h2>Browse by round type</h2>' + group_list(groups, "./") + '</section><section><h2>All rounds</h2>'

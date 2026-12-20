@@ -15,3 +15,16 @@ export function summarize(records) {
     mixed:new Set(records.map(r=>r.group)).size>1
   };
 }
+
+// Keep the full year axis when selecting a year. Split rounds remain separate.
+export function annualInvitations(records, {group, number}) {
+  const years = new Map();
+  for (const record of records) {
+    if (!years.has(record.year)) years.set(record.year, {year:record.year, invitations:0, rounds:0});
+    if (!matchesRound(record, {group, year:'', number})) continue;
+    const entry = years.get(record.year);
+    entry.invitations += Number(record.invited);
+    entry.rounds++;
+  }
+  return [...years.values()].sort((a,b) => Number(a.year)-Number(b.year));
+}

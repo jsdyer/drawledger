@@ -2,6 +2,7 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 from pathlib import Path
 import shutil
 from tempfile import TemporaryDirectory
@@ -27,7 +28,7 @@ def main():
         url = f"http://127.0.0.1:{server.server_port}/{slug}/"
         try:
             with sync_playwright() as tool:
-                browser = tool.chromium.launch()
+                browser = tool.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH") or None)
                 page = browser.new_page()
                 errors = []
                 page.on("pageerror", lambda exc: errors.append(str(exc)))
@@ -46,9 +47,21 @@ def main():
 
 def exercise(page, url):
     assert page.get_by_role("heading", name="Express Entry draw history").is_visible()
+    page.wait_for_selector("#annual:not([hidden])")
     assert page.locator("#bars a").count() > 1
     assert page.locator(".starters a").count() == 3
+    assert page.locator("#year-bars button").count() == page.locator("#year option").count()-1
+    year = page.locator("#year-bars button").filter(has_text="2018")
+    year.click()
+    assert page.input_value('#year') == "2018"
+    assert "year=2018" in page.url
+    assert year.get_attribute('aria-pressed') == 'true'
+    total=page.locator('#history tr[data-year="2018"]').evaluate_all('rs=>rs.reduce((s,r)=>s+Number(r.dataset.invited),0)')
+    assert f'{total:,}' in page.inner_text('#year-readout')
+    year.press("Enter")
+    assert page.input_value('#year') == '' and 'year=' not in page.url
     page.get_by_label("Round number").fill("91a")
+    assert page.locator("#annual").is_hidden()
     assert page.locator("#history tbody tr:visible").count() == 1
     assert page.locator("#bars a").count() == 1
     assert "#91a" in page.inner_text("#bars")
@@ -58,6 +71,8 @@ def exercise(page, url):
     assert page.locator("#number").input_value() == "91a"
     page.get_by_role("button", name="Clear filters").click()
     page.get_by_label("Round type").select_option(label="Canadian Experience Class")
+    assert page.inner_text('#chart-scope') == "Canadian Experience Class"
+    assert page.locator("#annual").is_visible()
     assert "Canadian Experience Class" in page.locator("#history tbody tr:visible").first.inner_text()
 
 

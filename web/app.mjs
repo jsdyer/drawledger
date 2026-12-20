@@ -1,4 +1,4 @@
-import { matchesRound, summarize } from './model.mjs';
+import { matchesRound, summarize, annualInvitations } from './model.mjs?v=annual';
 
 const $ = id => document.getElementById(id);
 const group = $('group'), year = $('year'), number = $('number');
@@ -9,6 +9,67 @@ number.value = params.get('round') || '';
 const rows = [...document.querySelectorAll('#history tbody tr')];
 const size = 20;
 let limit = size;
+
+// The chart is also a year picker. Build the buttons once so changing a year
+// by keyboard never throws focus back up to the page heading.
+const allRecords = rows.map(row => row.dataset);
+const format = n => n.toLocaleString('en-CA');
+const yearButtons = new Map();
+let years = [];
+let hoverYear = '';
+function yearText(row) {
+  return row.year+' · '+format(row.invitations)+' invitations · '+format(row.rounds)+(row.rounds===1?' round':' rounds');
+}
+function showYear() {
+  const target = hoverYear || year.value;
+  const point = years.find(item => item.year === target);
+  const full = years.reduce((total,row) => total+row.invitations,0);
+  $('year-readout').textContent = point ? yearText(point) : 'All years · '+format(full)+' invitations';
+}
+function selectYear(value) {
+  hoverYear = '';
+  year.value = value;
+  update();
+}
+for (const {year:key} of annualInvitations(allRecords,{group:'',number:''})) {
+  const button=document.createElement('button');
+  button.type='button';
+  const track=document.createElement('span');
+  const bar=document.createElement('i');
+  track.append(bar);
+  const label=document.createElement('span');
+  label.textContent=key;
+  button.append(track,label);
+  button.addEventListener('click', () => selectYear(year.value===key ? '' : key));
+  for (const name of ['focus','pointerenter']) {
+    button.addEventListener(name, () => { hoverYear=key; showYear(); });
+  }
+  for (const name of ['blur','pointerleave']) {
+    button.addEventListener(name, () => { hoverYear=''; showYear(); });
+  }
+  yearButtons.set(key,{button,bar});
+  $('year-bars').append(button);
+}
+$('all-years').onclick=()=>selectYear('');
+function annualChart(filters) {
+  years=annualInvitations(allRecords,filters);
+  const peak=Math.max(...years.map(row=>row.invitations),0);
+  const max=peak || 1;
+  $('chart-scale').textContent=peak ? 'Scale 0–'+format(peak) : 'No invitations';
+  for (const item of years) {
+    const {button,bar}=yearButtons.get(item.year);
+    button.disabled=!item.rounds && item.year!==year.value;
+    button.setAttribute('aria-label',yearText(item));
+    button.setAttribute('aria-pressed',String(item.year===year.value));
+    bar.style.height=100*item.invitations/max+'%';
+  }
+  $('all-years').setAttribute('aria-pressed',String(!year.value));
+  $('chart-scope').textContent=group.selectedOptions[0]?.textContent || 'All round types';
+  showYear();
+  // An exact number has only one possible match. Keep its record in view.
+  $('annual').hidden=Boolean(number.value.trim());
+  $('history').classList.toggle('narrowed', Boolean(group.value || year.value || number.value.trim()));
+}
 
 function render() {
   const filters = {group: group.value, year: year.value, number: number.value};
@@ -21,6 +82,7 @@ function render() {
   }
   $('summary').textContent = count ? `Showing ${Math.min(limit, count)} of ${count} matching rounds, newest first.`
     : 'No rounds match this selection. Try another year or clear the filters.';
+  annualChart(filters);
   chart(matching);
   $('more').hidden = count <= limit;
 }
