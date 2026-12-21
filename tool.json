@@ -1,7 +1,7 @@
 {
   "id": "drawledger",
   "title": "Draw Ledger",
-  "description": "Look up Canadian Express Entry invitations, compare CRS cut-offs within a round type, and read the original IRCC instructions.",
+  "description": "Replay a hypothetical CRS score against past Canadian Express Entry cut-offs. Compare invitations by round type and read IRCC’s tie-break instructions.",
   "category": "explorers",
   "tags": [
     "Canada",

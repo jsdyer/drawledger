@@ -50,6 +50,25 @@ def exercise(page, url):
     page.wait_for_selector("#annual:not([hidden])")
     assert page.locator("#bars a").count() > 1
     assert page.locator(".starters a").count() == 3
+    page.locator("#replay summary").click()
+    assert page.locator("#replay-list li").count() == 4
+    assert page.locator("#replay-list li.above").count() == 2
+    page.locator("#replay-score").fill("407")
+    assert "July 13, 2026 at 19:22:00 UTC" in page.inner_text("#replay-list .tied")
+    assert "407" not in page.url
+    page.locator("#replay-plus").click()
+    assert page.input_value("#replay-score") == "412"
+    page.locator("#replay-minus").click()
+    assert page.input_value("#replay-score") == "407"
+    page.locator("#replay-score").fill("-3")
+    assert page.locator("#replay-results").is_hidden()
+    page.locator("#replay-example").click()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.locator("#replay-group").select_option(label="Canadian Experience Class")
+    page.locator("#replay-period").select_option("8")
+    assert page.locator("#replay-list li").count() == 8
+    assert not page.input_value("#group")
+    page.locator("#replay summary").click()
     assert page.locator("#year-bars button").count() == page.locator("#year option").count()-1
     year = page.locator("#year-bars button").filter(has_text="2018")
     year.click()
@@ -68,12 +87,21 @@ def exercise(page, url):
     page.get_by_role("link", name="#91a", exact=True).click()
     assert page.url.endswith("/rounds/91a/")
     page.get_by_role("link", name="Open this selection in Draw Ledger").click()
+    page.wait_for_selector("#filters:not([hidden])")
     assert page.locator("#number").input_value() == "91a"
     page.get_by_role("button", name="Clear filters").click()
     page.get_by_label("Round type").select_option(label="Canadian Experience Class")
     assert page.inner_text('#chart-scope') == "Canadian Experience Class"
     assert page.locator("#annual").is_visible()
     assert "Canadian Experience Class" in page.locator("#history tbody tr:visible").first.inner_text()
+    page.goto(url)
+    page.goto(url+"?group=canadian-experience-class#replay")
+    page.wait_for_selector("#replay[open]")
+    assert page.input_value("#replay-group") == "canadian-experience-class"
+    page.locator("#replay-example").click()
+    page.locator("#replay-score").fill("407")
+    page.locator("#replay").evaluate("node => node.scrollIntoView()")
+    assert "407" not in page.url
 
 
 if __name__ == "__main__":

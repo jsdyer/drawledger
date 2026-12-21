@@ -1,3 +1,4 @@
+import { setupReplay } from './replay.mjs';
 import { matchesRound, summarize, annualInvitations } from './model.mjs?v=annual';
 
 const $ = id => document.getElementById(id);
@@ -136,3 +137,5 @@ $('clear').addEventListener('click', () => {
 });
 $('more').addEventListener('click', () => { limit += size; render(); });
 render();
+
+setupReplay(allRecords, group.value);

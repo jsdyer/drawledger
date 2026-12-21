@@ -37,7 +37,7 @@ def build(root=ROOT):
             directory.mkdir(exist_ok=True, parents=True)
             canonical = base + route
             prefix = "../" * route.count("/") or "./"
-            head = '<script type="module" src="./app.mjs"></script>' if not route else ""
+            head = '<script type="module" src="./app.mjs?v=score"></script>' if not route else ""
             if route:
                 head += f'<link rel="canonical" href="{esc(canonical)}"><meta property="og:title" content="{esc(title)}">'
                 head += f'<meta property="og:description" content="{esc(description)}"><meta property="og:url" content="{esc(canonical)}">'
